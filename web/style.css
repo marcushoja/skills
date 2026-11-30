@@ -69,10 +69,8 @@ summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
   color: var(--text); background: var(--inset); box-shadow: 0 .3rem .8rem #0004;
   font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; visibility: hidden;
 }
-.skill-label:not([data-dismissed="true"]):has(.skill-name:focus-visible) > .skill-tooltip { visibility: visible; }
-@media (hover: hover) {
-  .skill-label:not([data-dismissed="true"]):hover > .skill-tooltip { visibility: visible; }
-}
+.skill-label[data-mouse-over]:not([data-dismissed]) > .skill-tooltip,
+.skill-label:not([data-dismissed]):has(.skill-name:focus-visible) > .skill-tooltip { visibility: visible; }
 .required { grid-column: 2; padding-inline-start: .35rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .preview { min-height: 23rem; }

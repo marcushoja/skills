@@ -64,9 +64,15 @@ function renderTree(nodes, parent) {
       tooltip.id = `about-${node.id}`;
       tooltip.setAttribute('role', 'tooltip');
       name.setAttribute('aria-describedby', tooltip.id);
-      for (const event of ['pointerenter', 'focus']) {
-        name.addEventListener(event, () => { label.dataset.dismissed = 'false'; });
-      }
+      label.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        label.dataset.mouseOver = 'true';
+        delete label.dataset.dismissed;
+      });
+      label.addEventListener('pointerleave', (event) => {
+        if (event.pointerType === 'mouse') delete label.dataset.mouseOver;
+      });
+      name.addEventListener('focus', () => { delete label.dataset.dismissed; });
       label.append(name, tooltip);
       const reason = element('small', undefined, 'required');
       reason.id = `required-${node.id}`;
@@ -77,10 +83,7 @@ function renderTree(nodes, parent) {
         else manual.delete(node.id);
         updateSelection();
       });
-      name.addEventListener('click', () => {
-        label.dataset.dismissed = 'true';
-        showSkill(node.id);
-      });
+      name.addEventListener('click', () => showSkill(node.id));
       row.append(checkbox, label, reason);
       item.append(row);
       skillRows.set(node.id, { checkbox, name, reason });
@@ -376,7 +379,7 @@ for (const [id, key] of preferences) {
 templateChoices.addEventListener('change', updateSelection);
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
-  for (const label of $('tree').querySelectorAll('.skill-label:hover, .skill-label:focus-within')) {
+  for (const label of $('tree').querySelectorAll('.skill-label[data-mouse-over], .skill-label:focus-within')) {
     label.dataset.dismissed = 'true';
   }
 });
