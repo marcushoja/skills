@@ -105,6 +105,7 @@ export function getSelection(skills, manual) {
 }
 
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
+const bundledInstallThreshold = 100;
 const existingAgentsWarning = 'ACHTUNG: AGENTS.md existiert bereits und wurde nicht ersetzt.';
 const existingAgentsHelp = 'Ergänze die Vorlage manuell oder sichere und entferne die vorhandene AGENTS.md und führe den Befehl erneut aus.';
 
@@ -215,7 +216,11 @@ export function generateInstallCommand(skills, manual, tool, downloadBaseUrl, te
       if (!/^[a-f0-9]{64}$/.test(info?.sha256)) throw new Error('Ungültige Prüfsumme im Manifest.');
       return { file, parts, url, sha256: info.sha256, executable: info.executable };
     });
-    return { id, files };
+    const bundle = files.length >= bundledInstallThreshold && skill.archive === `downloads/${id}.zip` &&
+      /^[a-f0-9]{64}$/.test(skill.archiveSha256)
+      ? { url: fileUrl(base, 'downloads', `${id}.zip`), sha256: skill.archiveSha256 }
+      : null;
+    return { id, files, bundle };
   });
   let template = null;
   if (projectTemplate) {
@@ -250,8 +255,19 @@ function renderBashInstaller(target, entries, httpsOnly, template) {
     '',
     '# Erst alles herunterladen und prüfen, dann bestehende Installationen ersetzen.',
   ];
-  for (const { id, files } of entries) {
-    for (const { file, parts, url, sha256, executable } of files) {
+  if (entries.some(({ bundle }) => bundle)) lines.push(
+    "command -v unzip >/dev/null 2>&1 || fail 'unzip wird für große Skills benötigt.'",
+  );
+  for (const { id, files, bundle } of entries) {
+    if (bundle) lines.push(
+      'mkdir -- "$stage/bundle"',
+      `${download} ${quote(bundle.url)} > "$stage/bundle.zip"`,
+      `check_hash '${bundle.sha256}' "$stage/bundle.zip"`,
+      'UNZIP= UNZIPOPT= unzip -q "$stage/bundle.zip" -d "$stage/bundle"',
+      `mv -- "$stage/bundle/"${quote(id)} "$stage/new/"${quote(id)}`,
+      'rmdir -- "$stage/bundle"',
+    );
+    else for (const { file, parts, url, sha256, executable } of files) {
       const stagedFile = `"$stage/new/"${quote(`${id}/${file}`)}`;
       lines.push(
         `mkdir -p -- "$stage/new/"${quote([id, ...parts.slice(0, -1)].join('/'))}`,

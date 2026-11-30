@@ -233,7 +233,9 @@ export function buildSite(root, downloadBaseUrl = '') {
     if (archiveFiles) {
       const destination = path.join(out, entry.archive);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.writeFileSync(destination, zipSync(archiveFiles));
+      const bytes = zipSync(archiveFiles, { mtime: new Date(2000, 0, 1) });
+      fs.writeFileSync(destination, bytes);
+      entry.archiveSha256 = createHash('sha256').update(bytes).digest('hex');
     }
   }
   for (const skill of Object.values(manifest.skills)) {

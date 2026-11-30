@@ -66,23 +66,27 @@ test('Humanizer liegt mit deutscher Anleitung und MIT-Lizenz unter Produktivitä
   assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /Copyright \(c\) 2025 Siqi Chen/);
 });
 
-test('Deutsche Fassungen von Taste Skill, Anatomy und Archify sind eigenständige Katalogeinträge', () => {
+test('Taste Skill, Anatomy und Archify enthalten Originalwerkzeuge, Ressourcen und Lizenzhinweise', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const { skills } = createManifest(root);
-  for (const [id, category, description, source] of [
-    ['mh-taste-skill', 'entwicklung/frontend', /^Gestalte und prüfe Websites/, 'Leonxlnx/taste-skill'],
-    ['mh-anatomy', 'dokumentation/visualisierung', /^Erkläre technische Konzepte/, 'wheresryan22/anatomy'],
-    ['mh-archify', 'dokumentation/visualisierung', /^Verwandle Ideen, Abläufe oder Codebasen/, 'tt-a1i/archify'],
+  for (const [id, category, description, source, companions] of [
+    ['mh-taste-skill', 'entwicklung/frontend', /^Gestalte und prüfe Websites/, 'Leonxlnx/taste-skill',
+      ['scripts/gate.mjs', 'scripts/start.mjs', 'references/gate.md', 'assets/photos/photos.json', 'library/palettes.json']],
+    ['mh-anatomy', 'dokumentation/visualisierung', /^Erkläre technische Konzepte/, 'wheresryan22/anatomy',
+      ['kit/iso-kit.mjs', 'kit/gl.mjs', 'scripts/print.mjs', 'examples/dial-indicator/build.mjs', 'references/3d.md']],
+    ['mh-archify', 'dokumentation/visualisierung', /^Verwandle Ideen, Abläufe oder Codebasen/, 'tt-a1i/archify',
+      ['NOTICE', 'LICENSE-MIT', 'THIRD_PARTY_NOTICES.md', 'bin/archify.mjs', 'assets/template.html',
+        'modules/code-analysis/vendor/typescript.cjs', 'schemas/workflow.schema.json', 'story/cli.mjs']],
   ]) {
     const skill = skills[id];
     assert.equal(skill.repoPath, `skills/${category}/${id}`);
     assert.match(firstDescriptionSentence(skill.description), description);
     assert.deepEqual(skill.directDeps, []);
     assert.ok(skill.files.includes('LICENSE'));
+    for (const file of companions) assert.ok(skill.files.includes(file), `${id}: ${file}`);
     const text = fs.readFileSync(path.join(root, '_SKILLS', skill.repoPath, 'SKILL.md'), 'utf8');
     assert.ok(text.includes(`https://github.com/${source}`));
   }
-  assert.ok(skills['mh-archify'].files.includes('NOTICE'));
 });
 
 test('Deutsches Startpaket liefert Abhängigkeiten, Begleitdateien und Lizenzen aus', () => {
@@ -354,7 +358,7 @@ const skipPowerShell = !process.env.SKILLS_HUB_POWERSHELL &&
   spawnSync(powershell, ['-NoProfile', '-Command', 'exit 0']).error?.code === 'ENOENT'
   ? 'PowerShell nicht verfügbar' : false;
 
-async function installFixture(t, terminal = 'bash') {
+async function installFixture(t, terminal = 'bash', bundled = false) {
   const repo = tempDir(t);
   const project = path.join(tempDir(t), 'Projekt [1] mit Leerzeichen');
   fs.mkdirSync(project);
@@ -363,6 +367,11 @@ async function installFixture(t, terminal = 'bash') {
   const filename = "scripts/hello [1] # ' ’ ä $(touch SHOULD_NOT_EXIST).sh";
   const content = '#!/bin/sh\nprintf "%s\\n" hello\n';
   fs.chmodSync(write(repo, `_SKILLS/skills/Doku/mh-doc-demo/${filename}`, content), 0o755);
+  if (bundled) {
+    for (let index = 0; index < 100; index++) {
+      write(repo, `_SKILLS/skills/Doku/mh-doc-demo/assets/${index}.txt`, `${index}`);
+    }
+  }
   write(repo, `_SKILLS/${templatePath}`, templateText);
   write(repo, `_SKILLS/${parentTemplatePath}`, '# Nicht mitinstallieren');
   const { skills, projectTemplates } = buildSite(repo);
@@ -396,6 +405,23 @@ async function installFixture(t, terminal = 'bash') {
 
 for (const terminal of ['bash', 'powershell']) {
   const skip = terminal === 'powershell' ? skipPowerShell : false;
+  test(`${terminal}: installiert große Skills mit einem geprüften ZIP-Download`, { skip }, async (t) => {
+    const { project, install, requests, override, filename, content } = await installFixture(t, terminal, true);
+    await install();
+    const dest = path.join(project, '.claude/skills/mh-doc-demo');
+    assert.equal(fs.readFileSync(path.join(dest, filename), 'utf8'), content);
+    assert.equal(fs.readFileSync(path.join(dest, 'assets/99.txt'), 'utf8'), '99');
+    assert.equal(fs.readFileSync(path.join(dest, '.skills-hub-managed'), 'utf8'), 'skills-hub:mh-doc-demo\n');
+    assert.deepEqual(requests, ['downloads/mh-doc-demo.zip', 'workflows/Doku/mh-wf-demo/SKILL.md']);
+    override((file, response) => {
+      if (file !== 'downloads/mh-doc-demo.zip') return false;
+      response.end('Beschädigtes ZIP');
+      return true;
+    });
+    await assert.rejects(install(), /Prüfsumme stimmt nicht/);
+    assert.equal(fs.readFileSync(path.join(dest, filename), 'utf8'), content);
+  });
+
   test(`${terminal}: Vorlage ist optional, kann allein installiert werden und ersetzt AGENTS.md nie`, { skip }, async (t) => {
     const { project, install, requests } = await installFixture(t, terminal);
     const agents = path.join(project, 'AGENTS.md');

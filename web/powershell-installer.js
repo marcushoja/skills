@@ -1,15 +1,15 @@
 const invalidWindowsPart = /[<>:"|?*]|[ .]$|^(?:con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/iu;
 
 export function renderPowerShellInstaller(target, entries, httpsOnly, template) {
-  const skills = entries.map(({ id, files }) => ({
-    id,
-    files: files.map(({ file, parts, url, sha256 }) => {
+  const skills = entries.map(({ id, files, bundle }) => {
+    const downloads = files.map(({ file, parts, url, sha256 }) => {
       if (parts.some((part) => invalidWindowsPart.test(part))) {
         throw new Error(`Unter Windows ist dieser Dateipfad nicht möglich: ${file}`);
       }
       return { file, url, sha256 };
-    }),
-  }));
+    });
+    return bundle ? { id, bundle } : { id, files: downloads };
+  });
   return `& {
   # Im Projektstamm ausführen. Eigene und nicht ausgewählte Skill-Ordner bleiben unverändert.
   # Alle Dateien werden heruntergeladen und geprüft, bevor ein Hub-Skill ersetzt wird.
@@ -147,13 +147,28 @@ const installer = String.raw`  $installPlan = ConvertFrom-Json -InputObject $pla
     }
     foreach ($skill in $plan) {
       $stagedSkill = [IO.Path]::Combine($new, $skill.id)
-      New-HubDirectory $stagedSkill
-      foreach ($file in $skill.files) {
-        $stagedFile = [IO.Path]::GetFullPath([IO.Path]::Combine($stagedSkill, $file.file))
-        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($stagedFile))
-        Save-HubFile $file.url $stagedFile
-        if ((Get-HubSha256 $stagedFile) -ne $file.sha256) {
-          throw "Prüfsumme stimmt nicht: $stagedFile (bitte Hub neu laden)"
+      if ($skill.bundle) {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $archive = [IO.Path]::Combine($stage, 'bundle.zip')
+        $unpack = [IO.Path]::Combine($stage, 'bundle')
+        Save-HubFile $skill.bundle.url $archive
+        if ((Get-HubSha256 $archive) -ne $skill.bundle.sha256) {
+          throw "Prüfsumme stimmt nicht: $($skill.id) (bitte Hub neu laden)"
+        }
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $unpack)
+        New-HubDirectory $new
+        [IO.Directory]::Move([IO.Path]::Combine($unpack, $skill.id), $stagedSkill)
+        [IO.Directory]::Delete($unpack)
+        [IO.File]::Delete($archive)
+      } else {
+        New-HubDirectory $stagedSkill
+        foreach ($file in $skill.files) {
+          $stagedFile = [IO.Path]::GetFullPath([IO.Path]::Combine($stagedSkill, $file.file))
+          [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($stagedFile))
+          Save-HubFile $file.url $stagedFile
+          if ((Get-HubSha256 $stagedFile) -ne $file.sha256) {
+            throw "Prüfsumme stimmt nicht: $stagedFile (bitte Hub neu laden)"
+          }
         }
       }
       [IO.File]::WriteAllText([IO.Path]::Combine($stagedSkill, $marker), "skills-hub:$($skill.id)" + [char]10)

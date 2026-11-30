@@ -29,6 +29,7 @@ let manifest;
 let activePreview;
 let previewSkill;
 let previewRequest;
+let previewFileSelect;
 
 function renderTree(nodes, parent) {
   const list = element('ul', undefined, 'tree-list');
@@ -223,6 +224,7 @@ function showProjectTemplate(template, name) {
   $('description').textContent = 'Wird als AGENTS.md im Projektstamm angelegt, wenn die Datei noch fehlt.';
   $('dependencies').hidden = true;
   $('files').hidden = true;
+  previewFileSelect = undefined;
   fileButtons.clear();
   void showFile(template, template.files[0]);
 }
@@ -256,13 +258,24 @@ function showSkill(id) {
   files.hidden = false;
   files.replaceChildren();
   fileButtons.clear();
-  for (const file of skill.files) {
-    // License notices ship with the skill but don't need a preview tab.
-    if (file === 'LICENSE') continue;
-    const tab = button(file, 'file');
-    tab.addEventListener('click', () => showFile(skill, file));
-    fileButtons.set(file, tab);
-    files.append(tab);
+  const previewFiles = skill.files.filter((file) => file !== 'LICENSE');
+  previewFileSelect = undefined;
+  if (previewFiles.length > 20) {
+    const select = element('select');
+    select.id = 'preview-file-select';
+    const label = element('label', 'Datei anzeigen', 'muted');
+    label.htmlFor = select.id;
+    select.append(...previewFiles.map((file) => element('option', file)));
+    select.addEventListener('change', () => showFile(skill, select.value));
+    previewFileSelect = select;
+    files.append(label, select);
+  } else {
+    for (const file of previewFiles) {
+      const tab = button(file, 'file');
+      tab.addEventListener('click', () => showFile(skill, file));
+      fileButtons.set(file, tab);
+      files.append(tab);
+    }
   }
   void showFile(skill, 'SKILL.md');
 }
@@ -314,6 +327,7 @@ async function showFile(skill, file) {
   const request = new AbortController();
   previewRequest = request;
   for (const [name, tab] of fileButtons) tab.setAttribute('aria-pressed', String(name === file));
+  if (previewFileSelect) previewFileSelect.value = file;
   const content = $('content');
   content.scrollTop = 0;
   content.scrollLeft = 0;

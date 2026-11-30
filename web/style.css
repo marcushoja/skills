@@ -91,6 +91,8 @@ summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
 .chip { margin-top: .3rem; max-width: 100%; overflow-wrap: anywhere; }
 .chip:hover { border-color: var(--accent); }
 .files { display: flex; flex-wrap: wrap; gap: .25rem; border-block: 1px solid var(--border); padding: .4rem 1.15rem; background: var(--inset); }
+.files label { align-self: center; margin-inline-end: .3rem; }
+.files select { min-inline-size: 0; max-inline-size: 100%; font-size: .85rem; }
 .file { text-align: left; font-size: .83rem; background: transparent; border: 1px solid transparent; border-radius: .4rem; padding: .25rem .4rem; overflow-wrap: anywhere; max-width: 100%; }
 .file:hover, .file[aria-pressed="true"] { color: var(--accent); border-color: var(--border); background: var(--surface); }
 .markdown { overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.65; }
