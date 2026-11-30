@@ -66,7 +66,7 @@ test('Humanizer liegt mit deutscher Anleitung und MIT-Lizenz unter Produktivitä
   assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /Copyright \(c\) 2025 Siqi Chen/);
 });
 
-test('Taste Skill, Anatomy und Archify enthalten Originalwerkzeuge, Ressourcen und Lizenzhinweise', () => {
+test('Taste Skill, Anatomy und Archify enthalten deutsche Anleitungen und Originalwerkzeuge', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const { skills } = createManifest(root);
   for (const [id, category, description, source, companions] of [
@@ -83,9 +83,12 @@ test('Taste Skill, Anatomy und Archify enthalten Originalwerkzeuge, Ressourcen u
     assert.match(firstDescriptionSentence(skill.description), description);
     assert.deepEqual(skill.directDeps, []);
     assert.ok(skill.files.includes('LICENSE'));
+    assert.ok(skill.files.includes('LEITFADEN.md'));
     for (const file of companions) assert.ok(skill.files.includes(file), `${id}: ${file}`);
     const text = fs.readFileSync(path.join(root, '_SKILLS', skill.repoPath, 'SKILL.md'), 'utf8');
     assert.ok(text.includes(`https://github.com/${source}`));
+    assert.match(text, /\]\(LEITFADEN\.md\)/);
+    assert.match(text, /^# .+: .+$/m);
   }
 });
 

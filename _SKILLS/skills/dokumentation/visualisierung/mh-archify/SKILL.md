@@ -11,160 +11,115 @@ metadata:
   author: tt-a1i
 ---
 
-# Archify
+# Archify: Diagramme und HTML-Erklärseiten
+
+[Deutschsprachiger Leitfaden zur Anwendung und Prüfung](LEITFADEN.md)
 
 ## Hinweise zum Hub-Paket
 
-Original: [Archify](https://github.com/tt-a1i/archify/tree/cb0a9bb0708de02a311d10d23073c3f5ef179f43/archify). Der Hub hat den Skill-Namen und die Katalogbeschreibung angepasst. Die englische Originalanleitung folgt unten.
+Deutsche Anleitung zum [Original von tt-a1i](https://github.com/tt-a1i/archify/tree/cb0a9bb0708de02a311d10d23073c3f5ef179f43/archify). CLI, Renderer, Schemas, Vorlagen und Code Analysis sind unverändert. Die PR-Funktionen der CLI sind enthalten, `archify-pr` ist nicht als eigener Skill installiert. Siehe `LICENSE`, `NOTICE` und `THIRD_PARTY_NOTICES.md`.
 
-Die CLI, Renderer, Schemas, Vorlagen und Code Analysis sind enthalten. Das separate `archify-pr` wird nicht als eigener Skill installiert; die PR-Funktionen der CLI sind im Paket. Für Lizenzen siehe `LICENSE`, `NOTICE` und `THIRD_PARTY_NOTICES.md`.
+Archify erzeugt geprüfte, eigenständige HTML-Diagramme, Erklärseiten, geführte Präsentationen und eine interaktive Oberfläche zur lokalen Codeanalyse.
 
-Create checked HTML as a native diagram, explainer, story, or standalone Code Analysis workbench.
+Führe Befehle im Arbeitsverzeichnis aus. Wenn kein anderer Ort vorgegeben ist, lege je Auftrag einen Ordner `.archify/<type>-<slug>-<YYYYMMDD-HHMMSS>/` mit lokaler Zeit an. Darin bleiben Kandidat und `<slug>.html` auch bei Korrekturen. Ein natives Diagramm verwendet `candidate.json` mit `meta.output` relativ zum Arbeitsverzeichnis; eine Erklärseite kann `candidate.archify.md` verwenden. Ersetze `bin/archify.mjs` in Befehlen durch den Pfad im installierten Skill. Eingaben und Ausgaben beziehen sich auf das Arbeitsverzeichnis.
 
-Run commands from your working directory. Unless the user names another location, give each new artifact request its own folder `.archify/<type>-<slug>-<YYYYMMDD-HHMMSS>/` there (local time, chosen once): keep the candidate and `<slug>.html` in it and reuse it for repairs. Native diagrams use `candidate.json` with `meta.output` relative to the working directory; explainers may use `candidate.archify.md` and a portable output filename. A later request gets a new folder. Replace `bin/archify.mjs` in every command with the installed package's absolute path, or its path relative to your working directory; CLI input and output paths resolve from that directory.
+## Ausgabe wählen
 
-For a native diagram of a real codebase, read [Repository authoring](references/repository-authoring.md) while tracing the requested behavior. A system description uses the native steps below; a frozen candidate uses the handoff path.
+- **Diagramm:** Für ein System, einen Ablauf, ein Schema oder eine Historie einen nativen Typ aus der Tabelle wählen und mit `finalize` ausgeben. Für reale Repositories [Diagramme aus Quellcode](references/repository-authoring.md) lesen und das angefragte Verhalten im Code nachvollziehen.
+- **Code Analysis:** Für Kopplung, Zyklen, Schichtenverletzungen, große Dateien, Komplexität und Refactoring-Umfang. Kein Diagramm-JSON nötig. Nur auf Wunsch des Nutzers ausführen, nicht als Pflichtschritt zu einem Diagramm.
+- **Geführte Präsentation:** Für animiertes oder statisches SVG in beiden Farbschemata, einen interaktiven Player oder MP4/WebM mit 1080p [Story](references/story-authoring.md) lesen. `story draft`/`attach` ergänzt ein natives Diagramm; `story validate`/`svg`/`stage`/`video` bearbeitet deklarative Animationen.
+- **PR-Ansicht:** Nur bei ausdrücklicher Bitte, einen Pull Request, Branch oder `git diff` zu erklären oder ein Änderungsdiagramm anzuhängen. Zuerst [PR-Review](references/pr-review.md) für Drei-Punkte-Diff, markierte Änderungen und `pr validate` / `pr build` / `pr attach` lesen.
+- **Erklärseite:** `explainer` für eine Antwort als Seite. [Erklärseiten schreiben](references/explainer-authoring.md) beschreibt Fazit, Umfang, Panels und native Diagramme. Vollständigen Entwurf schreiben und `finalize explainer` für Validierung, atomare Ausgabe und Prüfung starten. Für lokale Inhaltsänderungen genügt ein Panel-Patch.
 
-## Choose the artifact
+### Wann eine Erklärseite entsteht
 
-- For drawing a system, flow, schema or history, use a native diagram and the Type router. Deliver the requested diagram through `finalize`; code analysis is a separate mode.
-- For local repository architecture health, module coupling, cycles, layer violations, large files, complexity hotspots or refactoring orientation, use Code Analysis below; the agent handles commands and no architecture JSON is required.
-- For a guided walkthrough, animated/static dual-theme SVG, interactive stage player, or 1080p MP4/WebM video over one or more native diagrams, read [Story authoring](references/story-authoring.md). Use `story draft`/`attach` to add playback to a native Viewer, or `story validate`/`svg`/`stage`/`video` for declarative component choreography.
-- Only when the user explicitly asks to explain or visualize a pull request, a branch change or a `git diff`, or to attach change diagrams to a PR, or names the companion skill `archify-pr` when installed, read [PR review authoring](references/pr-review.md) first: it covers the three-dot diff, change-marked merged-superset views and the `pr validate` / `pr build` / `pr attach` loop.
-- Use `explainer` when the user asks for the answer as a page: a page, one page, an explainer, something to share (“做成一页”, “用页面讲”, “answer with a page”).
-- Explainer mode is `proactive` by default. A rules line `[archify explainer: <mode>]` in context selects another; an instruction in the conversation overrides it for that conversation.
-  - `proactive` (default, no line needed): also make a page, unasked, when the answer is a complex flow or process, a diagnosis or troubleshooting result, an option comparison, trade-off or decision, a test or review report, or a plan, and needs a table, steps or several sections to be read well.
-  - `on-demand`: make a page only when asked; otherwise answer in text or draw the requested diagram.
-  - `always-on` (opt-in only): every reply that reaches a conclusion also gets a compact page of at most four panels.
-- In every mode a page needs a conclusion with some structure behind it. Chat, short or one-line answers, routine status updates (“done, tests pass”), raw command output, a requested native diagram and any reply where the user asks for text only or no page (“只要文字”, “不用做页面”) get none. Make at most one page per reply, and none when the user names another page tool or another skill already made a page for that reply.
-- To change the mode, only when the user asks (“只在我要求时做页面”, “always make a page”), write or replace one `[archify explainer: <mode>]` line in the current agent's global rules file (such as `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` or `~/.config/devin/AGENTS.md`) and name the file, for example `[archify explainer: on-demand] Make Archify explainer pages only when I ask for one.`; deleting the line restores `proactive`. Never switch to `always-on` unasked.
-- For `explainer`, read [Explainer authoring](references/explainer-authoring.md) for its conclusion, reasons, scope, board layout and optional native diagrams. Write the complete draft, then run `finalize explainer` for validation, atomic delivery and artifact checks. Use panel patch for local content revisions.
+Die Regel `[archify explainer: <mode>]` setzt den Modus. Eine Anweisung im Gespräch hat für dieses Gespräch Vorrang.
 
-## Existing candidate handoff
+- `proactive` ist der Standard: Auch ohne ausdrückliche Bitte eine Seite zu komplexen Diagnosen, Abläufen, Vergleichen, Entscheidungen, Prüfberichten oder Plänen liefern, wenn Tabellen, Schritte oder mehrere Abschnitte sie verständlicher machen.
+- `on-demand`: Nur auf Wunsch eine Seite erstellen; sonst normal antworten oder das gewünschte Diagramm zeichnen.
+- `always-on`: Nur auf ausdrücklichen Wunsch aktivieren. Jede Antwort mit Fazit bekommt eine kompakte Seite mit höchstens vier Panels.
 
-When the user supplies a frozen candidate, run `finalize` first as one CLI invocation. Its passing receipt completes the automated gates; follow any visual review recommendation under Delivery before claiming visual quality. For repair, follow step 5.
+In allen Modi sind Chat, kurze Antworten, Statusmeldungen, rohe Befehlsausgaben, native Diagramme und ausdrücklich nur als Text gewünschte Antworten ausgenommen. Höchstens eine Seite pro Antwort. Keine zusätzliche Seite erzeugen, wenn ein anderes Werkzeug genannt wurde oder bereits eine Seite gebaut hat. Einen globalen Eintrag nur auf Wunsch ändern, etwa in `~/.codex/AGENTS.md`, `~/.claude/CLAUDE.md` oder `~/.config/devin/AGENTS.md`. Die geänderte Datei nennen. Ohne Eintrag gilt wieder `proactive`.
 
-`finalize` includes a bounded update check in its delivery receipt; see Update awareness.
+## Native Diagramme erstellen
 
-## Native diagram authoring
+Für einen vom Nutzer gelieferten, unveränderlichen Kandidaten zuerst `finalize` als einen einzigen CLI-Aufruf starten. Ein erfolgreicher Beleg bestätigt die automatischen Prüfungen; visuelle Empfehlungen unter „Ausgabe und Prüfung“ beachten. Für neue Diagramme:
 
-Use this path for ordinary generation. Read branch references only when their stated trigger applies.
-
-1. Choose `architecture`, `workflow`, `sequence`, `dataflow`, `lifecycle`, `erd`, `class`, `tree`, `timeline`, or `waterfall` from the question.
-2. Use the exact schema and example paths in the Type router without listing their directories. Read [Authoring defaults](references/authoring-defaults.md) and the mode's example in a bounded batch separate from project documents and complete schemas so neither is truncated; recover any missing section before writing. For a new Architecture, use `"layout": {"mode": "auto"}` and leave component positions to the renderer. Take component and relationship fields from the matching showcase example. Preserve any layout the user supplied. For every mode except Architecture, also read the mode and common schemas. Read the relevant schema definition before choosing any new field, enum, or constrained text, especially boundary kinds. Examples teach shape, not facts. Use fresh IDs, wording, and layout. Go directly to the candidate without preliminary help, doctor, starter validation, temporary diagrams, or output-path listing. Query brands only for an explicitly requested mark; read [Brand marks](references/brand-marks.md) for an unknown mark with a user-provided URL.
-3. Once the requested scope and, for a real codebase, [source evidence](references/repository-authoring.md) are covered, write the complete candidate directly without planning coordinates in prose. Choose Architecture abstraction and connected placement using Authoring defaults before coordinates: show the main user journey and necessary branches, preserve control roles and behavior-changing conditions, and leave enough room for actual relationship labels. No node, relationship, source, view, card, or boundary count is a target or ceiling. Use automatic routes first; add explicit routing only for necessary branch, return, supplied geometry, or measured repair. Set `meta.quality_profile` to `"showcase"` unless the user requests dense `standard`. For a grid ERD with automatic canvas, placement and routing, omit `layout.entityW` and entity `width` to fit fields. With a fixed view box, pinned table or manual route, size wide tables explicitly. For ERD, use a table-first layout: show every physical column in `entities[].attributes`, keep its SQL type and source comment, state every key role a column carries (`key` takes a role or a list, so a junction column is `["pk", "fk"]`, and every `fk` column also needs `references` like `"orders.id"`), and never move columns into cards as a substitute for the table. Classify tables into functional domains before placement, give each domain a concise `tag`, and place its members in one solid rectangle of grid cells — a single row, a single column, or a filled rectangular block, not an L or diagonal. A tagged table always needs `row`/`col`, because absolute coordinates have no grid cells and a domain whose tables do not fill one rectangle cannot be drawn as a band: the renderer reports `erd/domain-not-drawn` instead of publishing a diagram that cannot name the domain. A multi-domain schema reads best as one domain per column — each `tag` a vertical run — because the reader scales a wide canvas up to the reader width and shrinks a tall one until the page fits, so the wide arrangement is the one that stays complete and legible inside a laptop viewport. A schema-first ERD over roughly 8 tables or 50 fields is itself a dense map: author its first complete-field pass at `standard` and upgrade only once the layout still reads.
-4. Once the complete first candidate is written, run `finalize` directly. Its first gate is showcase validation; successful first drafts need no separate pre-validation. Keep the candidate unchanged while the command runs:
+1. Den Typ und das passende Beispiel aus der Tabelle wählen. [Standards für Entwürfe](references/authoring-defaults.md) und das Beispiel getrennt von umfangreichen Projektdokumenten lesen, damit nichts abgeschnitten wird. Außer bei `architecture` auch das Typ- und das gemeinsame Schema lesen. Unbekannte Felder, Enum-Werte und Grenzen vor der Verwendung nachschlagen. Beispiele liefern Struktur, keine Projektfakten. Logos nur suchen, wenn ausdrücklich gewünscht; bei unbekannter Marke mit gelieferter URL siehe [Markenzeichen](references/brand-marks.md).
+2. Für neue `architecture`-Diagramme `"layout": {"mode": "auto"}` verwenden. Gelieferte Positionen übernehmen. Abstraktionsgrad, Hauptweg, notwendige Verzweigungen, steuernde Rollen und Bedingungen festlegen, bevor Koordinaten gesetzt werden. Platz für Kantenbeschriftungen lassen und automatische Wege bevorzugen. Explizite Routen nur bei fachlich nötigen Verzweigungen, Rückwegen, vorgegebener Geometrie oder anhand eines gemessenen Problems hinzufügen. Keine künstliche Mindest- oder Höchstzahl für Knoten, Kanten, Quellen, Ansichten oder Grenzen setzen.
+3. Den vollständigen Kandidaten schreiben. `meta.quality_profile` auf `"showcase"` setzen, außer der Nutzer wünscht das dichtere `standard`. Im automatischen ERD-Raster `layout.entityW` und Tabellen-`width` weglassen; bei festen Koordinaten, vorgegebenem Viewport oder manuellen Routen breite Tabellen explizit bemessen. Die physischen Spalten mit SQL-Typ und Quellkommentar in `entities[].attributes` halten. `key` kann mehrere Rollen haben (`["pk", "fk"]`); jede `fk`-Spalte braucht `references`, etwa `"orders.id"`. Tabellen nach fachlichen Domänen gruppieren; jede `tag`-Gruppe braucht `row`/`col` und einen ausgefüllten rechteckigen Bereich, nicht eine L-Form oder Diagonale. Andernfalls meldet der Renderer `erd/domain-not-drawn`. Mehrere Domänen nach Möglichkeit in Spalten statt in einem sehr breiten Streifen anordnen.
+4. Ohne separate Vorvalidierung direkt `finalize` starten und den Kandidaten währenddessen nicht ändern:
 
    ```bash
    node bin/archify.mjs finalize <type> <candidate.json> <output.html> --quality showcase --json
    ```
 
-   For a repository-backed candidate, include evidence on the first draft and use the complete first command: `node bin/archify.mjs finalize <type> <candidate.json> <output.html> --repo-root <repo-root> --quality showcase --json`. Pass the `--quality` that matches `meta.quality_profile`, such as `standard` for a dense first ERD pass.
+   Bei einem echten Repository schon im ersten Entwurf Quellbelege angeben und `node bin/archify.mjs finalize <type> <candidate.json> <output.html> --repo-root <repo-root> --quality showcase --json` verwenden. `--quality` muss zu `meta.quality_profile` passen. `validate`, `deliver`, der strikte `check` und `browser-check` sind im Aufruf enthalten. Wenn der Architekturbeleg `codeAnalysisOffer` enthält, dem Nutzer die [Architekturdiagnose](references/delivery-contract.md#architecture-diagnosis-offer) einmal pro Repository anbieten, sofern sie nicht schon bestellt oder abgelehnt wurde. Vor Ausführung auf Zustimmung warten.
+5. Bei einem Fehler die Kurzausgabe oder `evidence.summaryReceipt` lesen. [Fehlgeschlagene Prüfung und Reparatur](references/delivery-contract.md#failed-finalize-and-candidate-repair) erklärt die Grenzen. Bedeutung und Quellen erhalten. Bei verflochtenen Routen [Architektur-Layout](references/architecture-layout-repair.md), bei Feld- oder Geometriefehlern [Anforderungen an Entwürfe](references/authoring-contract.md) lesen. Den betroffenen Bereich korrigieren und den vollständigen Aufruf wiederholen. Ab einem erreichten `browser-check` pro weiterem Lauf ein eigenes `--out-dir <folder>/review-<n>` verwenden.
 
-   A passing receipt proves the included `validate`, `deliver`, strict `check`, and real-browser `browser-check` gates passed. Use its compact summary; run standalone commands only for a separate request or focused failure diagnosis. After a passing Architecture finalize with `codeAnalysisOffer`, end the delivery summary with the [Architecture Diagnosis section](references/delivery-contract.md#architecture-diagnosis-offer) in the user's language, once per repository in the task. Skip it if the user already asked for or declined analysis. Wait for yes before running the offered command.
+Vor dem ersten Kandidaten die einschlägigen Referenzen und den Projektquellcode lesen, nicht die Implementierung oder Tests von Archify. Archifys Implementierung erst bei weiter unklaren Diagnosen nach gezielter Reparatur untersuchen.
 
-5. A non-zero exit is never success. Read compact stdout or `evidence.summaryReceipt`, then [repair the failed gate](references/delivery-contract.md#failed-finalize-and-candidate-repair), including its repair limit. Preserve requested meaning and source evidence. For several tangled Architecture routes, read [Architecture layout repair](references/architecture-layout-repair.md); for measured field or geometry failures, read [Authoring contract](references/authoring-contract.md). Edit the connected neighborhood and rerun the complete `finalize` command from step 4. Once a run has reached `browser-check`, the output path owns that evidence: give every later run its own `--out-dir <folder>/review-<n>`.
+<a id="type-router"></a>
 
-## Update awareness
+### Typ, Schema und Beispiel
 
-`finalize` and standalone `deliver` include `update` in their receipts. Do not run a separate check for the same delivery. If `update.noticeRequired` is true, read `references/update-awareness.md` and keep one compact update notice in your final response to the user, even after a quality gate fails. For a task with several diagrams, mention the update once in the final response. Snooze or ignore a reminder only when the user explicitly asks; never install or update on your own initiative.
-
-Before the first candidate, use the authoring references and relevant repository source, not Archify implementation or tests. Inspect Archify implementation if diagnostics remain unactionable after focused repairs.
-
-## Type router
-
-| Type | Use for | Schema | Example |
+| Typ | Wofür | Schema | Beispiel |
 |---|---|---|---|
-| `architecture` | Components, services, cloud/security boundaries, infrastructure; what something everyday is made of | `schemas/architecture.schema.json` | System descriptions, services, libraries, and CLI repos: `examples/web-app.architecture.json`; deployment repos: `examples/production-deployment.architecture.json` |
-| `workflow` | Processes, approval gates, tool calls, runbooks, CI/CD; plans and step-by-step life processes | `schemas/workflow.schema.json` | `examples/agent-tool-call.workflow.json` |
-| `sequence` | API call chains, request lifecycles, async traces, returns; back-and-forth between people | `schemas/sequence.schema.json` | `examples/cache-miss-request.sequence.json` |
-| `dataflow` | Pipelines, ETL/ELT, lineage, governance, consumers; where money or documents go | `schemas/dataflow.schema.json` | `examples/product-analytics.dataflow.json` |
-| `lifecycle` | State/status transitions, retries, waiting and terminal states; where an application or order stands | `schemas/lifecycle.schema.json` | `examples/deployment-release.lifecycle.json` |
-| `erd` | Tables/entities, attributes, primary/foreign/unique keys, cardinality between them | `schemas/erd.schema.json` | `examples/orders.erd.json` |
-| `tree` | Single-parent containment: repository/module trees, capability or feature breakdowns, org-style decomposition | `schemas/tree.schema.json` | `examples/payment-platform.tree.json` |
-| `class` | Classes, interfaces, selected members, and dependency/association/inheritance/realization/composition between types | `schemas/class.schema.json` | `examples/payments.class.json` |
-| `timeline` | When things happened: incident reviews, release histories, timestamped events on a proportional clock with source lanes | `schemas/timeline.schema.json` | `examples/payment-incident.timeline.json` |
-| `waterfall` | Where the time went: span durations, overlap, and nesting of one request or agent run on a common time axis | `schemas/waterfall.schema.json` | `examples/checkout-request.waterfall.json` |
+| `architecture` | Komponenten, Dienste, Infrastruktur und Grenzen | `schemas/architecture.schema.json` | `examples/web-app.architecture.json`; Bereitstellung: `examples/production-deployment.architecture.json` |
+| `workflow` | Prozesse, Freigaben, Werkzeuge, Runbooks und CI/CD | `schemas/workflow.schema.json` | `examples/agent-tool-call.workflow.json` |
+| `sequence` | API-Aufrufe, Anfragen, asynchrone Nachrichten und Antworten | `schemas/sequence.schema.json` | `examples/cache-miss-request.sequence.json` |
+| `dataflow` | Pipelines, ETL/ELT, Herkunft, Verbraucher | `schemas/dataflow.schema.json` | `examples/product-analytics.dataflow.json` |
+| `lifecycle` | Zustände, Übergänge, Wiederholungen und Warte- oder Endzustände | `schemas/lifecycle.schema.json` | `examples/deployment-release.lifecycle.json` |
+| `erd` | Tabellen, Attribute, Schlüssel und Kardinalitäten | `schemas/erd.schema.json` | `examples/orders.erd.json` |
+| `tree` | Hierarchie mit genau einem Elternknoten pro untergeordnetem Knoten | `schemas/tree.schema.json` | `examples/payment-platform.tree.json` |
+| `class` | Klassen, Schnittstellen, ausgewählte Mitglieder und Beziehungen | `schemas/class.schema.json` | `examples/payments.class.json` |
+| `timeline` | Ereignisse mit Zeitstempeln auf einer proportionalen Achse und ggf. Quellspuren | `schemas/timeline.schema.json` | `examples/payment-incident.timeline.json` |
+| `waterfall` | Dauer, Überlappung und Verschachtelung auf einer gemeinsamen Zeitachse | `schemas/waterfall.schema.json` | `examples/checkout-request.waterfall.json` |
 
-When choosing among native diagram types is ambiguous, run `node bin/archify.mjs guide "<scenario>" --json`. Scenario proof examples are structural references, not facts to copy.
+Bei unklarer Wahl: `node bin/archify.mjs guide "<scenario>" --json`. Auch Alltagsthemen verwenden dieselben Typen. Nutze verständliche `icon`-Werte und `meta.legend`-Beschriftungen nach [Knotensymbole](references/authoring-contract.md#node-icons). Frage nach fehlenden Daten; erfinde keine Beträge, Termine oder Regeln.
 
-For an everyday subject, keep the same diagram modes and semantic types, then name them for the reader: use everyday `icon` values and `meta.legend` labels as in [Node icons](references/authoring-contract.md#node-icons). Ask for missing personal facts instead of inventing dates, amounts, or rules.
+### Mermaid als Eingabe
 
-## Mermaid input
+Die Struktur lesen und neues Archify-JSON schreiben, ohne das Mermaid-Styling zu übernehmen: `flowchart` / `graph` → `workflow` oder bei Komponenten `architecture`; `sequenceDiagram` → `sequence`; `stateDiagram` → `lifecycle`; `erDiagram` → `erd`; `classDiagram` → `class`. Teilnehmer, Nachrichten, Übergänge, Schlüssel, Kardinalitäten und Beziehungstypen in ihrer Bedeutung bewahren.
 
-Read Mermaid for topology and meaning, then author fresh Archify JSON; do not mechanically render Mermaid styling.
+## Ausgabe und Prüfung
 
-- `flowchart` / `graph` → `workflow`, or `architecture` for a component map.
-- `sequenceDiagram` → `sequence`; participants become semantic participants and arrows become messages.
-- `stateDiagram` → `lifecycle`; states and transitions retain meaning, not Mermaid style.
-- `erDiagram` → `erd`; entity and relationship names, keys, and cardinality retain meaning, not Mermaid style.
-- `classDiagram` → `class`; type kinds, selected members, and relationship kinds retain meaning, not Mermaid style.
+`finalize` endet an der ersten fehlgeschlagenen Prüfung. Der Kurzbericht und `<output-stem>.finalize-summary.json` dienen als Beleg. Ein erfolgreicher Lauf erzeugt ohne separate Anforderung keine Screenshots und meldet `visualReview: "not-requested"`.
 
-## Delivery
+- Meldet ein Architekturbeleg `visualReviewRecommendation.signals.resolvedCrossovers`, den Kandidaten sichern und [Architektur-Layout](references/architecture-layout-repair.md) lesen. Bei mehreren Kreuzungen auf dem Hauptweg nur Positionen und Größen der verbundenen Knoten ändern. Knoten, Kanten einschließlich `from` und `to`, Texte und Quellen bleiben gleich. Einmal vollständig mit `--out-dir <folder>/review-2` prüfen. Bei Fehlschlag, mehr Kreuzungen oder mehr `signals.routesOverSuggestedBends` die gesicherte Fassung wiederherstellen und mit `--out-dir <folder>/review-3` prüfen. Keine weitere Platzierungsrunde beginnen.
+- Bei `layoutReviewRecommendation.action` gleich `inspect-sequence-width` vor Übergabe die [Sequenzbreite prüfen](references/delivery-contract.md#sequence-width-review). Bei einem überlaufenden Workflow siehe [Viewport korrigieren](references/authoring-contract.md#workflow-viewport-repair).
+- Für eine README standardmäßig ein statisches SVG liefern. Mit Chrome oder Chromium über `node <skill-dir>/bin/export-svg.mjs <diagram.html> <image.svg> [auto|light|dark]` exportieren. Wenn kleine Beschriftungen oder Viewer-Karten entscheidend sind, zusätzlich eine einsetzbare Markdown-Bildzeile und eine kurze Antwort in normaler Textgröße liefern. Explizit gewünschte Links oder interaktive Ausgaben haben Vorrang.
+- Diagramme für Projektdokumente in der vorgesehenen Lesegröße prüfen: Pfeile vom Start über nötige Verzweigungen und Rückwege verfolgen, Bedingungen und Felder mit dem Quellcode abgleichen. Bei mehreren Laufzeiten oder bedingter Übergabe siehe [Lesepfad prüfen](references/repository-authoring.md#check-the-readers-answer).
+- Bei konkretem Zweifel oder gewünschter visueller Prüfung [optionale Aufnahmen](references/delivery-contract.md#optional-capture-evidence) mit `--out-dir <folder>/visual-check` verwenden. `visualReviewRecommendation` ist ein Hinweis, kein automatischer Nachweis visueller Qualität. Aufnahmen tatsächlich betrachten, bevor du eine Sichtprüfung behauptest.
+- [Ausgabevertrag](references/delivery-contract.md) für Einzelbefehle, Herkunft, Wiederherstellung, Exporte und [optionales Öffnen](references/delivery-contract.md#optional-opening) lesen. Wiederherstellung nativer Diagramme: `deliver` → strikter `check` der Herkunft → `browser-check`. Erklärseiten nach ihrer Referenz validieren, ausgeben und prüfen.
 
-Use the `finalize` command above for the first candidate and after a repair.
+`finalize` und `deliver` melden die Aktualisierungslage bereits als `update`. Nicht separat für dieselbe Ausgabe prüfen. Bei `update.noticeRequired` [Update-Hinweise](references/update-awareness.md) lesen und einmal pro Aufgabe knapp im Ergebnis nennen, auch nach einer fehlgeschlagenen Prüfung. Nie ohne Auftrag aktualisieren, Hinweise aussetzen oder unterdrücken.
 
-`finalize` stops at the first non-passing gate. Its compact stdout and `<output-stem>.finalize-summary.json` are ordinary evidence. A passing run creates no screenshots and reports `visualReview: "not-requested"`.
+## Lokale Codeanalyse
 
-When a passing Architecture receipt reports `visualReviewRecommendation.signals.resolvedCrossovers`, save the candidate and follow [Architecture layout repair](references/architecture-layout-repair.md). Where several lines cross the reader’s main path, place the connected main steps in order and put each branch beside the component that owns it. Use the hints to locate the affected relationships. Make one edit to node positions and sizes only: every node, relationship (including its `from` and `to`), label, and source stays as it was. Rerun the complete `finalize` once with `--out-dir <folder>/review-2`, because the previous HTML already owns its browser evidence. `--out-dir` relocates the new browser-check and default finalize receipts, not the HTML or its delivery receipt. Successful delivery rewrites that pair at the requested output path; earlier review evidence remains bound to its original artifact bytes. See [review evidence paths](references/delivery-contract.md#a-new-candidate-at-an-existing-output-path). If that run fails, reports more crossings, or reports the same crossings with more `signals.routesOverSuggestedBends`, restore the copy and finalize it with `--out-dir <folder>/review-3`. Do not start a second placement round. Hints about extra bends alone are optional.
+`node bin/archify.mjs code-analysis prepare <repo-root> --out <analysis-dir> [--locale zh-CN|en] [--language ts|py|java|go|rust]` erzeugt `analysis/repo.analysis.html` mit Quellbelegen, interaktivem Atlas und kopierbaren Aufgaben. Optionen nur wie von der CLI unterstützt verwenden, für chinesische Gespräche `--locale zh-CN`. `--ir <architecture.json>` nur bei vorhandenem passendem Diagramm oder wenn der Nutzer die eingezeichneten Architekturgrenzen mit den Quellen abgleichen möchte. Voraussetzungen, Analyse im Browser und Abdeckungsgrenzen: [Code Analysis](modules/code-analysis/docs/USAGE.md#agent-entry-and-investigation).
 
-When `layoutReviewRecommendation.action` is `inspect-sequence-width`, follow [Sequence width review](references/delivery-contract.md#sequence-width-review) before handing off a newly authored Sequence.
+Berichte ein oder zwei konkrete Befunde und verlinke die Oberfläche. Die Analyse bezieht sich auf den Arbeitsbaum einschließlich uncommitteter Änderungen; Commit-Belege getrennt halten. Vor einer gewünschten Änderung die Quelle prüfen, danach Analyse und Projekttests erneut laufen lassen. Gemessene Zeit und Werkzeuglücken nennen. Statische Befunde oder deren Fehlen beweisen weder einen Laufzeitfehler noch dessen Behebung. Bereits ausgelieferte Diagramme bleiben bei einem Analysefehler erhalten.
 
-For a project README, deliver a static SVG by default. Follow an explicit request for a link or interactive HTML. Use Chrome or Chromium to export the finished HTML to a new file with `node <skill-dir>/bin/export-svg.mjs <diagram.html> <image.svg> [auto|light|dark]`. If the answer depends on small labels or Viewer cards, deliver a paste-ready Markdown image and a short caption that answers the question at normal text size.
+## Viewer, Einrichtung und Rückfall
 
-For a README or project document, inspect the delivered diagram at its intended reading size. Follow the arrows from the starting point through each return or branch needed to answer the request. Verify conditional steps, fields and checks against the source, and name the condition where the reader sees the claim. Repair a broken reading path and inspect the result. For multiple runtimes or conditional handoffs, use the [reader check](references/repository-authoring.md#check-the-readers-answer).
+Knoten in Architecture, Workflow, Sequence, Dataflow und Lifecycle können optional `explanation` als Klartext (1–1200 Zeichen) tragen. Der Semantic Passport zeigt sie über „Explain“; kanonisches SVG und Exporte bleiben unverändert. Animation ist standardmäßig aktiv; `meta.animation` weglassen. „Live/Still“ schaltet sie um.
 
-Perceptual review is optional for ordinary generation. Use [Optional capture evidence](references/delivery-contract.md#optional-capture-evidence), with `--out-dir <folder>/visual-check`, for a reproducible review or a concrete route/browser concern. `visualReviewRecommendation` is advisory. Inspect captures before claiming visual quality; qualify any check claim as automated when perceptual review has not occurred.
+Diagrammübergreifende Ziele sind `filename.html` im selben Verzeichnis, ggf. mit `?` oder `#`, ohne `../`, `/` oder URL-Schema. `href` ist die Kurzform für ein Ziel, `drilldowns` hat Vorrang. Bei einem Ziel folgt ein Klick dem SVG-Link, Alt-Klick fokussiert den Passport; bei mehreren Zielen fokussiert der Klick, Strg- oder Doppelklick öffnet den ersten Eintrag. `meta.parentHref` oder `?from=` blendet „Back“ ein. Beispiele: `examples/drilldown-platform.architecture.json`, `examples/drilldown-integrations.architecture.json`, `examples/drilldown-overview.architecture.json`. Weitere Viewer-Funktionen nur bei Bedarf in [Viewer-Runtime](references/viewer-runtime.md) nachschlagen.
 
-Read [Delivery contract](references/delivery-contract.md) for failed gates, standalone commands, provenance/recovery, repeated delivery, exports, or opening. Native diagram recovery follows `deliver` → strict provenance `check` → `browser-check`; captures require strict provenance. Explainer delivery uses validate, deliver and check as described in its authoring guide.
-
-For workflow viewport overflow, read [Workflow viewport repair](references/authoring-contract.md#workflow-viewport-repair) before the next layout edit.
-
-When reporting verification details, distinguish artifact checks, browser evidence, captures, and actual perceptual review. For an explicitly requested immediate preview or active desktop loop, see [Optional opening](references/delivery-contract.md#optional-opening).
-
-## Code Analysis (local repository architecture)
-
-For a repository investigation, run `node bin/archify.mjs code-analysis prepare <repo-root> --out <analysis-dir> [--locale zh-CN|en] [--language ts|py|java|go|rust]`. Use `--locale zh-CN` for Chinese conversations. It creates `analysis/repo.analysis.html` with a source-backed workbench, interactive Atlas and captured AI tasks, then exits. No architecture JSON or diagram authoring is needed. Normal diagram requests end with their `finalize` delivery; analysis runs when the user requests investigation. Add `--ir <architecture.json>` only when a relevant diagram already exists or the user also wants authored architecture boundaries aligned with code evidence. This keeps the existing architecture/Atlas views and checked source mapping. Read [Code Analysis entry and investigation](modules/code-analysis/docs/USAGE.md#agent-entry-and-investigation) for adapter prerequisites, headless checks, interactive re-analysis and coverage limits. Deliver the analysis HTML with one or two scoped observations and its task-copy controls, or continue investigating in this conversation. Users need no maintenance objective or CLI knowledge. Analysis describes the working tree, including uncommitted source; keep authored commit evidence separate. Verify source before editing, make a scoped improvement or explain why to retain the structure, then rerun analysis and project tests. Report measured preparation time and tool gaps, preserve any separately delivered diagram on failure, and avoid claims that static or missing findings prove runtime failure or a fix.
-
-## Optional viewer capabilities
-
-Architecture, Workflow, Sequence, Dataflow and Lifecycle nodes may carry optional plain-text `explanation` (1–1200 characters). The focused Semantic Passport offers Explain; prose stays outside canonical SVG and visual exports. Omit the field when the existing label, sublabel and sources are sufficient.
-
-Live motion is enabled by default for every rendered diagram; omit `meta.animation`. The Viewer’s Live/Still button controls playback.
-
-### Cross-diagram navigation (overview → module → detail across HTML artifacts)
-
-- Targets are same-directory `filename.html` only (optional `?` / `#`). No `../`, `/`, or schemes.
-- Node `href` is sugar for a one-entry list (label defaults to the node label). `drilldowns` wins if both are present.
-- One child: native SVG `<a>` + corner mark; click follows the link; Alt-click focuses Passport.
-- Several children: Passport lists every target; click focuses; Ctrl+click / double-click opens the first entry.
-- Child diagrams may set `meta.parentHref`. The header Back control appears when `parentHref` or URL `?from=` is present.
-- Examples: sibling pair `examples/drilldown-platform.architecture.json` ↔ `examples/drilldown-integrations.architecture.json`; multi-child `examples/drilldown-overview.architecture.json`.
-
-Read `references/viewer-runtime.md` only when the user explicitly asks for Share Cards, Route/Reach cards, motion, deep links, presentation, search/focus, or another Viewer Runtime feature.
-
-## Setup and fallback
-
-No install is required inside the skill package. For setup diagnosis, verify with:
+Im Skill-Ordner ist keine Installation nötig. Zur Diagnose:
 
 ```bash
 node bin/archify.mjs doctor
 node bin/archify.mjs demo <output-directory>
 ```
 
-For native diagrams, when shell access is unavailable, hand-place architecture SVG into `assets/template.html`, use CSS semantic classes rather than inline colors, and follow the visual review contract in `references/delivery-contract.md`. Explainers require their renderer and real delivery gates; if those are unavailable, report the limitation and give a text answer when useful, without claiming HTML delivery.
+Ohne Shell kann das Architektur-SVG manuell in `assets/template.html` gesetzt werden. Semantische CSS-Klassen statt Inline-Farben verwenden und die Sichtprüfung nach [Ausgabevertrag](references/delivery-contract.md) befolgen. Erklärseiten brauchen Renderer und echte Prüfungen; fehlen sie, knapp darauf hinweisen und keine HTML-Ausgabe behaupten.
 
-## Output
+<a id="output"></a>
 
-Reply in the user's language, as briefly as the result allows; the diagram carries the content, so a single diagram usually needs one line.
+## Ergebnis übergeben
 
-- For a README diagram, lead with a link to the requested artifact (the exported SVG by default). Link the README when edited. For other native diagrams, lead with the HTML. Use descriptive Markdown links with absolute paths, wrapping paths with spaces in `<...>`.
-- When the user wants to understand a system or codebase rather than draw a described subject, add one or two sentences with the key takeaway. Skip sentences that only restate what the diagram obviously shows.
-- State anything that changes how the diagram should be read: the abstraction level or deliberately omitted parts when a reader might expect them, illustrative rather than measured values, missing source evidence, or requested content dropped or merged during repair.
-- For several diagrams, report completion once with a link to an existing overview or compact per-diagram links, not a directory path.
+In der Sprache des Nutzers antworten. Bei Diagrammen zuerst das Artefakt verlinken (für README üblicherweise SVG, sonst HTML), bei geänderter README auch diese. Absolute Pfade mit Leerzeichen in `<...>` einschließen. Bei einer Erklärung zu einer echten Codebasis ein bis zwei Sätze zur Erkenntnis ergänzen. Abstraktion, Auslassungen, illustrative Werte und fehlende Belege nur nennen, wenn sie die Lesart ändern. Bei mehreren Diagrammen eine vorhandene Übersicht oder kurze Einzel-Links statt eines Ordnerpfads verwenden. Prüfungen nicht ungefragt im Detail nacherzählen; automatisierte Prüfung und tatsächliche Sichtprüfung auseinanderhalten.
 
-Do not recap commands, repair rounds, hashes, quality profiles, or check lists; they stay in the receipts. If asked whether the diagram was verified, answer in one line, such as “Automated checks passed; not visually reviewed.” Give receipt links and details only for reproducibility or troubleshooting. Disclose requested visual review that could not run, and claim visual inspection only when performed. Keep the required update notice under Update awareness.
-
-Example: `Created [Checkout request timing](/abs/path/checkout-timing.html). Durations are illustrative, not measured.`
-
-For an explainer, the reply must read well without opening the page: the conclusion in one to three lines with the key cause, numbers or recommendation, then, as the very last line, a Markdown link with a descriptive title in the user's language, such as `[查看测试报告](/abs/path/test-report.html)` or `[Open the test report](...)`. Use the absolute path, wrapped in `<...>` when it contains spaces, not `file://`; put any update notice before it. Never offer a directory, terminal log or auto-open (`--open`) instead of the link. When `finalize explainer` fails or the renderer is unavailable, answer in text, say in one line that the page was not produced, and give no page link. Mention gates only when one failed or writing warnings remain; do not paste the draft.
+Eine Erklärseite knapp im Text zusammenfassen und in der letzten Zeile direkt verlinken. Keine Zwischenberichte, Verzeichnislinks oder `--open` anbieten. Scheitert `finalize explainer`, klar sagen, dass keine Seite entstanden ist, und eine Textantwort ohne Seitenlink geben.
