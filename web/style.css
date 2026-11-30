@@ -60,6 +60,19 @@ summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
 .skill-row input { margin: .48rem .08rem 0 .05rem; accent-color: var(--accent); }
 .skill-name { text-align: left; border: 1px solid transparent; background: transparent; padding: .23rem .35rem; border-radius: .4rem; overflow-wrap: anywhere; font-size: .86rem; }
 .skill-name:hover, .skill-name[aria-current] { border-color: var(--border); color: var(--accent); background: var(--inset); }
+.skill-label { position: relative; min-inline-size: 0; }
+.skill-label > .skill-name { inline-size: 100%; }
+.skill-tooltip {
+  position: absolute; inset-block-start: 100%; inset-inline-end: 0; z-index: 1;
+  inline-size: max-content; max-inline-size: 100%;
+  padding: .45rem .6rem; border: 1px solid var(--border); border-radius: .4rem;
+  color: var(--text); background: var(--inset); box-shadow: 0 .3rem .8rem #0004;
+  font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; visibility: hidden;
+}
+.skill-label:not([data-dismissed="true"]):has(.skill-name:focus-visible) > .skill-tooltip { visibility: visible; }
+@media (hover: hover) {
+  .skill-label:not([data-dismissed="true"]):hover > .skill-tooltip { visibility: visible; }
+}
 .required { grid-column: 2; padding-inline-start: .35rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .preview { min-height: 23rem; }

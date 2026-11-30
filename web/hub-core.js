@@ -1,5 +1,12 @@
 import { renderPowerShellInstaller } from './powershell-installer.js';
 
+const germanSentences = new Intl.Segmenter('de', { granularity: 'sentence' });
+
+export function firstDescriptionSentence(description) {
+  const text = description.replace(/\s+/g, ' ').trim();
+  return (germanSentences.segment(text).containing(0)?.segment ?? text).trim();
+}
+
 export const targets = Object.freeze({
   claude: '.claude/skills',
   opencode: '.opencode/skills',

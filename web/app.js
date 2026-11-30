@@ -1,6 +1,6 @@
 import { marked } from './vendor/marked.js';
 import DOMPurify from './vendor/purify.mjs';
-import { fileUrl, generateInstallCommand, getAgentPackage, getSelection, getSkillInvocation, getSkillInvocations, splitFrontmatter, targets, terminals, toolNames } from './hub-core.js';
+import { fileUrl, firstDescriptionSentence, generateInstallCommand, getAgentPackage, getSelection, getSkillInvocation, getSkillInvocations, splitFrontmatter, targets, terminals, toolNames } from './hub-core.js';
 
 const $ = (id) => document.getElementById(id);
 const element = (tag, text, className) => {
@@ -58,6 +58,15 @@ function renderTree(nodes, parent) {
       checkbox.type = 'checkbox';
       checkbox.setAttribute('aria-label', `${node.id} installieren`);
       const name = button(node.id, 'skill-name');
+      const label = element('div', undefined, 'skill-label');
+      const tooltip = element('span', firstDescriptionSentence(manifest.skills[node.id].description), 'skill-tooltip');
+      tooltip.id = `about-${node.id}`;
+      tooltip.setAttribute('role', 'tooltip');
+      name.setAttribute('aria-describedby', tooltip.id);
+      for (const event of ['pointerenter', 'focus']) {
+        name.addEventListener(event, () => { label.dataset.dismissed = 'false'; });
+      }
+      label.append(name, tooltip);
       const reason = element('small', undefined, 'required');
       reason.id = `required-${node.id}`;
       reason.hidden = true;
@@ -67,8 +76,11 @@ function renderTree(nodes, parent) {
         else manual.delete(node.id);
         updateSelection();
       });
-      name.addEventListener('click', () => showSkill(node.id));
-      row.append(checkbox, name, reason);
+      name.addEventListener('click', () => {
+        label.dataset.dismissed = 'true';
+        showSkill(node.id);
+      });
+      row.append(checkbox, label, reason);
       item.append(row);
       skillRows.set(node.id, { checkbox, name, reason });
     }
@@ -348,6 +360,12 @@ for (const [id, key] of preferences) {
   });
 }
 templateChoices.addEventListener('change', updateSelection);
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  for (const label of $('tree').querySelectorAll('.skill-label:hover, .skill-label:focus-within')) {
+    label.dataset.dismissed = 'true';
+  }
+});
 $('clear').addEventListener('click', () => {
   manual.clear();
   $('no-project-template').checked = true;

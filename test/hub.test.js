@@ -10,9 +10,17 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { unzipSync } from 'fflate';
 import { buildSite, createManifest } from '../web/build-manifest.mjs';
-import { fileUrl, generateInstallCommand, getAgentPackage, getSelection, getSkillInvocations, normalizeBaseUrl, targets } from '../web/hub-core.js';
+import { fileUrl, firstDescriptionSentence, generateInstallCommand, getAgentPackage, getSelection, getSkillInvocations, normalizeBaseUrl, targets } from '../web/hub-core.js';
 
 const exec = promisify(execFile);
+
+test('Katalog-Kurzbeschreibung übernimmt nur den ersten Satz und vereinheitlicht Leerraum', () => {
+  assert.equal(firstDescriptionSentence('  Entwickle Features\nund Fehlerkorrekturen. Nutze den Skill bei Test-first.'),
+    'Entwickle Features und Fehlerkorrekturen.');
+  assert.equal(firstDescriptionSentence('Was ändert sich? Beschreibe das Ergebnis.'), 'Was ändert sich?');
+  assert.equal(firstDescriptionSentence('Ein Workflow ohne Schlusspunkt'), 'Ein Workflow ohne Schlusspunkt');
+  assert.equal(firstDescriptionSentence(' \n '), '');
+});
 
 test('Skill-Aufrufe verwenden die echten IDs und das Präfix des Ziel-Tools', () => {
   const manual = new Set(['mh-wf-plan-hinterfragen', 'mh-tdd']);
@@ -56,6 +64,25 @@ test('Humanizer liegt mit deutscher Anleitung und MIT-Lizenz unter Produktivitä
   assert.deepEqual([...text.matchAll(/^### (\d+)\./gm)].map((match) => Number(match[1])),
     Array.from({ length: 26 }, (_, index) => index + 1));
   assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /Copyright \(c\) 2025 Siqi Chen/);
+});
+
+test('Deutsche Fassungen von Taste Skill, Anatomy und Archify sind eigenständige Katalogeinträge', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const { skills } = createManifest(root);
+  for (const [id, category, description, source] of [
+    ['mh-taste-skill', 'entwicklung/frontend', /^Gestalte und prüfe Websites/, 'Leonxlnx/taste-skill'],
+    ['mh-anatomy', 'dokumentation/visualisierung', /^Erkläre technische Konzepte/, 'wheresryan22/anatomy'],
+    ['mh-archify', 'dokumentation/visualisierung', /^Verwandle Ideen, Abläufe oder Codebasen/, 'tt-a1i/archify'],
+  ]) {
+    const skill = skills[id];
+    assert.equal(skill.repoPath, `skills/${category}/${id}`);
+    assert.match(firstDescriptionSentence(skill.description), description);
+    assert.deepEqual(skill.directDeps, []);
+    assert.ok(skill.files.includes('LICENSE'));
+    const text = fs.readFileSync(path.join(root, '_SKILLS', skill.repoPath, 'SKILL.md'), 'utf8');
+    assert.ok(text.includes(`https://github.com/${source}`));
+  }
+  assert.ok(skills['mh-archify'].files.includes('NOTICE'));
 });
 
 test('Deutsches Startpaket liefert Abhängigkeiten, Begleitdateien und Lizenzen aus', () => {

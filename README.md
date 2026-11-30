@@ -38,6 +38,8 @@ Der Installer legt `AGENTS.md` für alle Ziel-Tools im Projektstamm an. Eine sch
 
 Wähle das Ziel-Tool oberhalb des Katalogs und öffne den gewünschten Skill oder Workflow in der Vorschau. Das **ZIP-Icon** lädt das passende Projektpaket inklusive aller direkten und indirekten Abhängigkeiten. Prüfe den Inhalt und entpacke das Paket im **Projektstamm**. OpenCode und Codex behalten im ZIP die Katalogkategorien unter `.opencode/skills/` bzw. `.agents/skills/`. Claude Code verwendet `.claude/skills/<skill-name>/`. Google Antigravity, Cursor und GitHub Copilot teilen sich dasselbe ZIP mit `.agents/skills/<skill-name>/` – einmal entpacken reicht für alle drei.
 
+Der erste Satz der Beschreibung erscheint, wenn du mit der Maus über einen Skill- oder Workflow-Namen fährst oder ihn per Tastatur fokussierst. Mit `Esc` blendest du den Hinweis aus.
+
 Mit **Agenten-Prompt kopieren** erhältst du stattdessen den Installationsauftrag mit Direktlink und SHA-256-Prüfsumme. Füge ihn beim Coding-Agenten im Zielprojekt ein. Beide Aktionen beziehen sich nur auf den geöffneten Eintrag, nicht auf die Häkchen im Katalog, und ändern keine `AGENTS.md`. Prüfe beim Wechsel zwischen ZIP und Terminalbefehl, ob derselbe Skill bereits an einem anderen Pfad installiert ist.
 
 Mit **Teilen** neben dem ZIP-Icon kopierst du einen Link zur Vorschau des geöffneten Skills oder Workflows. Beim Öffnen des Links zeigt der Hub direkt dessen `SKILL.md`. Für die Installation wird nichts ausgewählt.
@@ -64,3 +66,5 @@ npm run build
 Der Build schreibt nach `dist/`. Für die PowerShell-Integrationstests braucht es `pwsh` oder ein über `SKILLS_HUB_POWERSHELL` angegebenes Programm. Weitere Details stehen in der [Projekt-Spezifikation](skills_hub_spezifikation.md).
 
 Viele der mitgelieferten Skills und Workflows basieren auf [Matt Pococks Skills](https://github.com/mattpocock/skills/tree/d65391149dbb5fe76478e76fa8d5122b2aa5a70e) (MIT). `mh-humanizer` stammt aus [Humanizer von Siqi Chen](https://github.com/blader/humanizer) (MIT).
+
+`mh-taste-skill`, `mh-anatomy` und `mh-archify` sind eigenständige deutsche Anleitungen nach [Taste Skill](https://github.com/Leonxlnx/taste-skill) (MIT), [Anatomy](https://github.com/wheresryan22/anatomy) (MIT) und [Archify](https://github.com/tt-a1i/archify) (Apache-2.0). Die Hub-Pakete enthalten keine externen Laufzeiten, Demos oder Asset-Sammlungen; die Originalpakete sind in den Anleitungen verlinkt.
