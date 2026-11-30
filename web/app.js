@@ -167,6 +167,9 @@ function setActivePreview(name) {
   activePreview?.removeAttribute('aria-current');
   activePreview = name;
   activePreview.setAttribute('aria-current', 'true');
+  $('link-status').textContent = '';
+  $('share-status').textContent = '';
+  $('share-link').hidden = true;
 }
 
 function updatePreviewForTool() {
@@ -176,14 +179,16 @@ function updatePreviewForTool() {
   $('prompt-status').textContent = '';
   prompt.hidden = true;
   prompt.value = artifact?.prompt ?? '';
-  $('package-actions').hidden = !artifact;
+  const download = $('skill-download');
+  const copyPrompt = $('copy-prompt');
+  $('skill-actions').hidden = !previewSkill;
+  download.hidden = copyPrompt.hidden = !artifact;
   if (artifact) {
-    const download = $('skill-download');
     download.href = artifact.url;
     download.download = `${previewSkill.id}.zip`;
     download.title = `ZIP für ${toolNames[tool]} herunterladen`;
     download.setAttribute('aria-label', download.title);
-    $('copy-prompt').title = `Agenten-Prompt kopieren (${toolNames[tool]})`;
+    copyPrompt.title = `Agenten-Prompt kopieren (${toolNames[tool]})`;
   }
   $('preview-invocation').hidden = !previewSkill;
   if (!previewSkill) return;
@@ -248,6 +253,17 @@ function showSkill(id) {
     files.append(tab);
   }
   void showFile(skill, 'SKILL.md');
+}
+
+function openSharedSkill() {
+  const id = new URL(window.location.href).searchParams.get('skill');
+  if (id === null) return;
+  if (!skillRows.has(id)) {
+    $('link-status').textContent = 'Der verlinkte Skill ist nicht im Katalog.';
+    return;
+  }
+  showSkill(id);
+  if (window.matchMedia('(max-width: 48rem)').matches) $('preview').scrollIntoView();
 }
 
 function renderMarkdown(skill, file, text, url) {
@@ -338,6 +354,16 @@ $('clear').addEventListener('click', () => {
   updateSelection();
 });
 $('copy').addEventListener('click', () => copyField($('command'), $('copy-status')));
+$('share-skill').addEventListener('click', () => {
+  if (!previewSkill) return;
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('skill', previewSkill.id);
+  const field = $('share-link');
+  field.value = url.href;
+  void copyField(field, $('share-status'), 'Link kopiert.');
+});
 $('copy-prompt').addEventListener('click', () => copyField($('agent-prompt'), $('prompt-status'),
   'Agenten-Prompt kopiert. Füge ihn im Agenten des Zielprojekts ein.'));
 
@@ -376,6 +402,7 @@ async function init() {
     $('catalog-status').textContent = `${count} ${count === 1 ? 'Skill' : 'Skills'} inkl. Workflows`
       + (templateCount ? ` · ${templateCount} ${templateCount === 1 ? 'Projektvorlage' : 'Projektvorlagen'}` : '');
     updateSelection();
+    openSharedSkill();
   } catch (error) {
     $('catalog-status').textContent = `Katalog konnte nicht geladen werden: ${error.message}`;
   }

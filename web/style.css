@@ -67,7 +67,8 @@ summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
 #content:focus-visible { outline-offset: -3px; }
 .title-row, .controls, .chips { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .8rem; }
 .title-row h2 { overflow-wrap: anywhere; }
-.package-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-inline-start: auto; max-inline-size: 100%; }
+.skill-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-inline-start: auto; max-inline-size: 100%; }
+#link-status:empty, #share-status:empty { margin: 0; }
 #prompt-status:empty { display: none; }
 .icon-library { position: absolute; inline-size: 0; block-size: 0; }
 .action-icon { flex: none; inline-size: 1.2rem; block-size: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -129,6 +130,6 @@ textarea { display: block; width: 100%; padding: .7rem; margin-top: .25rem; resi
   .top-links { justify-content: start; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .preview { min-height: 12rem; }
-  .package-actions { margin-inline-start: 0; }
+  .skill-actions { margin-inline-start: 0; }
   #content { max-height: none; }
 }

@@ -17,6 +17,9 @@
     <symbol id="icon-copy" viewBox="0 0 24 24">
       <path d="M7 9.667A2.667 2.667 0 0 1 9.667 7h8.666A2.667 2.667 0 0 1 21 9.667v8.666A2.667 2.667 0 0 1 18.333 21H9.667A2.667 2.667 0 0 1 7 18.333zM4.012 16.737A2 2 0 0 1 3 15V5c0-1.1.9-2 2-2h10c.75 0 1.158.385 1.5 1"/>
     </symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24">
+      <path d="M9 15l6-6M11 6l.463-.536a5 5 0 0 1 7.071 7.072L18 13M6 11l-.535.464a5 5 0 0 0 7.07 7.072L13 18"/>
+    </symbol>
     <symbol id="icon-reset" viewBox="0 0 24 24">
       <path d="M15 4.55a8 8 0 0 0-6 14.9M9 15v5H4M18.37 7.16v.01M13 19.94v.01m3.84-1.58v.01m2.53-3.28v.01m.57-4.11v.01"/>
     </symbol>
@@ -61,6 +64,7 @@
       <nav class="panel library" aria-label="Skill-Katalog">
         <h2>Katalog</h2>
         <p class="muted">Klicke auf den Namen für die Vorschau. Setze Häkchen, um Einträge für den Terminalbefehl zu sammeln.</p>
+        <p id="link-status" class="muted" role="status"></p>
         <div id="tree"></div>
         <details class="group" id="project-templates" open hidden>
           <summary>Projektvorlagen</summary>
@@ -73,14 +77,18 @@
           </fieldset>
         </details>
       </nav>
-      <section class="panel preview" aria-labelledby="preview-title">
+      <section id="preview" class="panel preview" aria-labelledby="preview-title">
         <header class="preview-header">
           <div class="title-row">
             <h2 id="preview-title">Vorschau</h2><span id="skill-type" class="badge" hidden></span>
-            <div id="package-actions" class="package-actions" hidden>
+            <div id="skill-actions" class="skill-actions" hidden>
               <a id="skill-download" class="quiet icon-action" title="ZIP herunterladen" aria-label="ZIP herunterladen" download>
                 <svg class="action-icon" aria-hidden="true"><use href="#icon-zip"></use></svg>
               </a>
+              <button id="share-skill" class="quiet icon-action" type="button" title="Link zur Vorschau kopieren">
+                <svg class="action-icon" aria-hidden="true"><use href="#icon-link"></use></svg>
+                <span>Teilen</span>
+              </button>
               <button id="copy-prompt" class="quiet icon-action" type="button" title="Agenten-Prompt kopieren">
                 <svg class="action-icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
                 <span>Agenten-Prompt kopieren</span>
@@ -93,6 +101,8 @@
             <span id="preview-invocation-mode"></span>
             <span id="preview-manual-invocation" hidden> · <code id="preview-invocation-command"></code></span>
           </p>
+          <p id="share-status" class="muted" role="status"></p>
+          <textarea id="share-link" aria-label="Link zur Vorschau zum manuellen Kopieren" readonly rows="2" hidden></textarea>
           <p id="prompt-status" class="muted" role="status"></p>
           <textarea id="agent-prompt" aria-label="Agenten-Prompt zum manuellen Kopieren" readonly rows="5" hidden></textarea>
         </header>

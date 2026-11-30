@@ -43,6 +43,21 @@ test('ADHS-Modus ist ein eigenständiger Skill mit MIT-Lizenz und MH-Aufruf', ()
   assert.deepEqual(getSkillInvocations('opencode', new Set([id])), [`@${id}`]);
 });
 
+test('Humanizer liegt mit deutscher Anleitung und MIT-Lizenz unter Produktivität', () => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const { skills } = createManifest(root);
+  const skill = skills['mh-humanizer'];
+  assert.equal(skill.repoPath, 'skills/produktivitaet/mh-humanizer');
+  assert.deepEqual(skill.files, ['SKILL.md', 'LICENSE']);
+  assert.deepEqual(skill.directDeps, []);
+  const dir = path.join(root, '_SKILLS', skill.repoPath);
+  const text = fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8');
+  assert.match(text, /^# Humanizer: KI-typische Schreibmuster entfernen$/m);
+  assert.deepEqual([...text.matchAll(/^### (\d+)\./gm)].map((match) => Number(match[1])),
+    Array.from({ length: 26 }, (_, index) => index + 1));
+  assert.match(fs.readFileSync(path.join(dir, 'LICENSE'), 'utf8'), /Copyright \(c\) 2025 Siqi Chen/);
+});
+
 test('Deutsches Startpaket liefert Abhängigkeiten, Begleitdateien und Lizenzen aus', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const { skills } = createManifest(root);
