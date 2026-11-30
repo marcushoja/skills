@@ -67,7 +67,7 @@ summary { cursor: pointer; font-weight: 650; overflow-wrap: anywhere; }
   inline-size: max-content; max-inline-size: 100%;
   padding: .45rem .6rem; border: 1px solid var(--border); border-radius: .4rem;
   color: var(--text); background: var(--inset); box-shadow: 0 .3rem .8rem #0004;
-  font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; visibility: hidden;
+  font-size: .8125rem; line-height: 1.45; overflow-wrap: anywhere; visibility: hidden; pointer-events: none;
 }
 .skill-label[data-mouse-over]:not([data-dismissed]) > .skill-tooltip,
 .skill-label:not([data-dismissed]):has(.skill-name:focus-visible) > .skill-tooltip { visibility: visible; }

@@ -64,12 +64,12 @@ function renderTree(nodes, parent) {
       tooltip.id = `about-${node.id}`;
       tooltip.setAttribute('role', 'tooltip');
       name.setAttribute('aria-describedby', tooltip.id);
-      label.addEventListener('pointerenter', (event) => {
+      name.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
         label.dataset.mouseOver = 'true';
         delete label.dataset.dismissed;
       });
-      label.addEventListener('pointerleave', (event) => {
+      name.addEventListener('pointerleave', (event) => {
         if (event.pointerType === 'mouse') delete label.dataset.mouseOver;
       });
       name.addEventListener('focus', () => { delete label.dataset.dismissed; });
